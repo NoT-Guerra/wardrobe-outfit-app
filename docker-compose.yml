@@ -1,0 +1,23 @@
+# docker compose up --build   ->  http://localhost:8080
+services:
+  backend:
+    build:
+      context: ./backend
+      args:
+        WITH_REMBG: "${WITH_REMBG:-false}"   # set to true for AI background removal
+    volumes:
+      - wardrobe-data:/data                  # photos and database persist here
+    environment:
+      WARDROBE_CORS: "http://localhost:8080"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  wardrobe-data:

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+# Local data: your photos and database never go in the repo
+backend/data/
+*.db
+.env

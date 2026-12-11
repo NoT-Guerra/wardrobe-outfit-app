@@ -1,0 +1,9 @@
+{
+  "name": "Wardrobe & Outfits",
+  "short_name": "Wardrobe",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f1de",
+  "theme_color": "#3d405b",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
