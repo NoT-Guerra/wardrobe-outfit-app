@@ -35,6 +35,6 @@ def test_flood_fill_keeps_white_details_inside_the_garment():
     d.rectangle((10, 10, 50, 50), fill=(20, 20, 120))
     d.rectangle((25, 25, 35, 35), fill="white")  # a white logo on the shirt
     out = flood_fill_background(img)
-    assert out.getpixel((0, 0))[3] == 0          # background transparent
-    assert out.getpixel((30, 30))[3] == 255      # enclosed white logo kept
+    assert out.getpixel((0, 0))[3] == 0  # background transparent
+    assert out.getpixel((30, 30))[3] == 255  # enclosed white logo kept
     assert crop_to_content(out, margin=0).size == (41, 41)

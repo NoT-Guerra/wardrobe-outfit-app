@@ -26,12 +26,23 @@ def garment_png(rgb, size=(200, 240)) -> bytes:
 
 @pytest.fixture
 def add_item(client):
-    def _add(name, category, rgb, warmth=2, seasons=("spring", "summer", "autumn", "winter"),
-             formality="casual"):
+    def _add(
+        name,
+        category,
+        rgb,
+        warmth=2,
+        seasons=("spring", "summer", "autumn", "winter"),
+        formality="casual",
+    ):
         res = client.post(
             "/api/items",
-            data={"name": name, "category": category, "warmth": warmth,
-                  "seasons": list(seasons), "formality": formality},
+            data={
+                "name": name,
+                "category": category,
+                "warmth": warmth,
+                "seasons": list(seasons),
+                "formality": formality,
+            },
             files={"image": (f"{name}.png", garment_png(rgb), "image/png")},
         )
         assert res.status_code == 201, res.text

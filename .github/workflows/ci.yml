@@ -20,7 +20,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
-      - run: ruff check .
+      - run: ruff check . && ruff format --check .
+      - run: mypy app
       - run: pytest -q
 
   frontend:

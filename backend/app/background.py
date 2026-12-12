@@ -9,6 +9,7 @@ clothes photographed on a plain light background.
 from __future__ import annotations
 
 from collections import deque
+from typing import cast
 
 from PIL import Image
 
@@ -26,8 +27,9 @@ def flood_fill_background(img: Image.Image, threshold: int = 225) -> Image.Image
     rgba = img.convert("RGBA")
     w, h = rgba.size
     px = rgba.load()
+    assert px is not None
     seen = bytearray(w * h)
-    queue = deque()
+    queue: deque[tuple[int, int]] = deque()
     for x in range(w):
         queue.extend(((x, 0), (x, h - 1)))
     for y in range(h):
@@ -35,10 +37,11 @@ def flood_fill_background(img: Image.Image, threshold: int = 225) -> Image.Image
     while queue:
         x, y = queue.popleft()
         i = y * w + x
-        if seen[i] or not _is_background(px[x, y], threshold):
+        pixel = cast(tuple[int, int, int, int], px[x, y])  # RGBA image: 4 ints
+        if seen[i] or not _is_background(pixel, threshold):
             continue
         seen[i] = 1
-        r, g, b, _ = px[x, y]
+        r, g, b, _ = pixel
         px[x, y] = (r, g, b, 0)
         if x > 0:
             queue.append((x - 1, y))
@@ -63,5 +66,11 @@ def crop_to_content(img: Image.Image, margin: int = 4) -> Image.Image:
     if not bbox:
         return img
     left, top, right, bottom = bbox
-    return img.crop((max(left - margin, 0), max(top - margin, 0),
-                     min(right + margin, img.width), min(bottom + margin, img.height)))
+    return img.crop(
+        (
+            max(left - margin, 0),
+            max(top - margin, 0),
+            min(right + margin, img.width),
+            min(bottom + margin, img.height),
+        )
+    )
