@@ -12,6 +12,17 @@ A digital wardrobe: photograph your clothes, let the app **remove the background
 Full-stack project: **React (Vite) PWA** front end, **FastAPI + SQLite** back end, served
 together with **Docker Compose**.
 
+## Screenshots
+
+Garments are simple drawings on a plain light background, uploaded through the app with
+background removal on (no personal photos).
+
+| Wardrobe | Outfit composer |
+|---|---|
+| ![Wardrobe grid with detected colours](docs/screenshots/wardrobe.png) | ![Outfit composed on the board and saved](docs/screenshots/composer.png) |
+
+![Suggestions for 9 °C, ranked, with the colour-harmony reasons](docs/screenshots/suggestions.png)
+
 ## Features
 
 | Area | What it does |
