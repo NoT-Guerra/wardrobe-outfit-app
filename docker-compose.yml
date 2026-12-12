@@ -14,7 +14,9 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "8080:80"
+      # Only reachable from this computer. Remove "127.0.0.1:" to open it to your
+      # local network: the API has no login, so anyone on the same Wi-Fi could use it.
+      - "127.0.0.1:8080:80"
     depends_on:
       - backend
     restart: unless-stopped

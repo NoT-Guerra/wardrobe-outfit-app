@@ -26,6 +26,10 @@ from .weather import current_temperature
 DATA_DIR = Path(os.environ.get("WARDROBE_DATA", "data"))
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_SIDE = 1024
+# Refuse "decompression bombs": a tiny file that declares a huge resolution and would
+# need gigabytes of memory once decoded. 40 MP is far above any phone photo.
+MAX_PIXELS = 40_000_000
+Image.MAX_IMAGE_PIXELS = MAX_PIXELS
 
 app = FastAPI(title="Wardrobe API", version="0.1.0")
 app.add_middleware(
@@ -96,8 +100,10 @@ async def create_item(
         raise HTTPException(413, "Image larger than 10 MB")
     try:
         img = Image.open(io.BytesIO(raw))
+        if img.width * img.height > MAX_PIXELS:
+            raise HTTPException(413, "Image resolution too large")
         img.load()
-    except (UnidentifiedImageError, OSError) as exc:
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
         raise HTTPException(400, "Not a valid image") from exc
     img = img.convert("RGBA")
     img.thumbnail((MAX_SIDE, MAX_SIDE))
