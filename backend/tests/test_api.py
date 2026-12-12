@@ -22,6 +22,18 @@ def test_upload_validation(client):
     assert wrong_cat.status_code == 422
 
 
+def test_upload_rejects_decompression_bomb(client):
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("1", (8000, 6000)).save(buf, "PNG")  # 48 MP but only a few KB on disk
+    res = client.post("/api/items", data={"name": "x", "category": "top"},
+                      files={"image": ("bomb.png", buf.getvalue(), "image/png")})
+    assert res.status_code == 413
+
+
 def test_list_filter_and_delete(client, add_item):
     a = add_item("Jeans", "bottom", (40, 60, 120))
     add_item("Sneakers", "shoes", (240, 240, 240))
