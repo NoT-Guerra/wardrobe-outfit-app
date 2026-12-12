@@ -10,7 +10,6 @@ import app.main as main
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "DATA_DIR", tmp_path)
-    monkeypatch.setattr(main, "_conn", None)
     with TestClient(main.app) as c:
         yield c
 
