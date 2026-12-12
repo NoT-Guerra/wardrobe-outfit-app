@@ -107,3 +107,14 @@ def test_suggestions_without_weather_service(client, add_item, monkeypatch):
 def test_helpers():
     assert season_for_month(12) == "winter" and season_for_month(10) == "autumn"
     assert warmth_range(30) == (1, 1) and warmth_range(None) == (1, 3)
+
+
+def test_concurrent_requests_do_not_share_a_cursor(client, add_item):
+    # The front end loads every thumbnail at once; FastAPI runs sync endpoints in a
+    # thread pool, so a single shared SQLite connection returned mixed-up rows (500/404).
+    from concurrent.futures import ThreadPoolExecutor
+
+    ids = [add_item(f"item {i}", "top", (30 * i, 60, 120))["id"] for i in range(6)]
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        codes = list(pool.map(lambda i: client.get(f"/api/items/{i}/image").status_code, ids * 20))
+    assert codes == [200] * len(codes)

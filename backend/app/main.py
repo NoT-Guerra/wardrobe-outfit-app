@@ -5,7 +5,9 @@ from __future__ import annotations
 import io
 import json
 import os
+import sqlite3
 import uuid
+from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 from typing import Literal, cast
@@ -39,14 +41,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-_conn = None
 
+def get_conn() -> Iterator[sqlite3.Connection]:
+    """One SQLite connection per request.
 
-def get_conn():
-    global _conn
-    if _conn is None:
-        _conn = db.connect(DATA_DIR / "wardrobe.db")
-    return _conn
+    Sync endpoints run in a thread pool, so a single shared connection would let
+    concurrent requests (e.g. all thumbnails loading at once) read each other's rows.
+    """
+    conn = db.connect(DATA_DIR / "wardrobe.db")
+    try:
+        yield conn
+    finally:
+        conn.close()
 
 
 def images_dir() -> Path:

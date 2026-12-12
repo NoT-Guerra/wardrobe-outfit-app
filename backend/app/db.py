@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS outfits (
 
 def connect(path: str | Path) -> sqlite3.Connection:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
+    # FastAPI may open the connection in one worker thread and run the endpoint in another.
     conn = sqlite3.connect(str(path), check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
