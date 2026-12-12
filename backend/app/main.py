@@ -8,7 +8,7 @@ import os
 import uuid
 from datetime import date
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
@@ -80,8 +80,11 @@ def health() -> dict:
 
 @app.get("/api/meta")
 def meta() -> dict:
-    return {"categories": CATEGORIES, "seasons": SEASONS,
-            "formality": ["casual", "smart", "formal", "sport"]}
+    return {
+        "categories": CATEGORIES,
+        "seasons": SEASONS,
+        "formality": ["casual", "smart", "formal", "sport"],
+    }
 
 
 @app.post("/api/items", status_code=201)
@@ -98,6 +101,7 @@ async def create_item(
     raw = await image.read(MAX_UPLOAD_BYTES + 1)
     if len(raw) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "Image larger than 10 MB")
+    img: Image.Image
     try:
         img = Image.open(io.BytesIO(raw))
         if img.width * img.height > MAX_PIXELS:
@@ -117,8 +121,20 @@ async def create_item(
     cur = conn.execute(
         "INSERT INTO items(name, category, color_hex, color_name, hue, saturation, lightness, "
         "warmth, seasons, formality, image_file) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-        (name, category, color.hex, color.name, color.hue, color.saturation, color.lightness,
-         warmth, json.dumps(sorted(set(seasons))), formality, filename))
+        (
+            name,
+            category,
+            color.hex,
+            color.name,
+            color.hue,
+            color.saturation,
+            color.lightness,
+            warmth,
+            json.dumps(sorted(set(seasons))),
+            formality,
+            filename,
+        ),
+    )
     conn.commit()
     item = _get_item(conn, cur.lastrowid)
     item["background_removal"] = method
@@ -134,7 +150,7 @@ def _get_item(conn, item_id: int) -> dict:
 
 @app.get("/api/items")
 def list_items(category: Category | None = None, conn=Depends(get_conn)) -> list[dict]:
-    query, params = "SELECT * FROM items", ()
+    query, params = "SELECT * FROM items", cast(tuple[str, ...], ())
     if category:
         query, params = query + " WHERE category = ?", (category,)
     return [db.row_to_item(r) for r in conn.execute(query + " ORDER BY id", params)]
@@ -163,8 +179,10 @@ def delete_item(item_id: int, conn=Depends(get_conn)) -> None:
 def create_outfit(outfit: OutfitIn, conn=Depends(get_conn)) -> dict:
     for p in outfit.layout:
         _get_item(conn, p.item_id)  # 404 if an item does not exist
-    cur = conn.execute("INSERT INTO outfits(name, layout) VALUES (?, ?)",
-                       (outfit.name, json.dumps([p.model_dump() for p in outfit.layout])))
+    cur = conn.execute(
+        "INSERT INTO outfits(name, layout) VALUES (?, ?)",
+        (outfit.name, json.dumps([p.model_dump() for p in outfit.layout])),
+    )
     conn.commit()
     row = conn.execute("SELECT * FROM outfits WHERE id = ?", (cur.lastrowid,)).fetchone()
     return db.row_to_outfit(row)
@@ -198,13 +216,15 @@ def suggestions(
             temp = current_temperature(lat, lon)
         except httpx.HTTPError:
             weather_note = "weather unavailable, temperature ignored"
-    season = season or season_for_month(date.today().month)
+    chosen_season = season or season_for_month(date.today().month)
     items = list_items(None, conn)
-    found = suggest(items, temp, season, formality, limit)
+    found = suggest(items, temp, chosen_season, formality, limit)
     return {
         "temperature": temp,
-        "season": season,
+        "season": chosen_season,
         "note": weather_note,
-        "suggestions": [{"item_ids": [i["id"] for i in s.items], "score": s.score,
-                         "reasons": s.reasons} for s in found],
+        "suggestions": [
+            {"item_ids": [i["id"] for i in s.items], "score": s.score, "reasons": s.reasons}
+            for s in found
+        ],
     }

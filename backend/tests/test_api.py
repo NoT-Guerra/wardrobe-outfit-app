@@ -14,11 +14,17 @@ def test_upload_detects_color_and_removes_background(client, add_item):
 
 
 def test_upload_validation(client):
-    bad = client.post("/api/items", data={"name": "x", "category": "top"},
-                      files={"image": ("x.png", b"not an image", "image/png")})
+    bad = client.post(
+        "/api/items",
+        data={"name": "x", "category": "top"},
+        files={"image": ("x.png", b"not an image", "image/png")},
+    )
     assert bad.status_code == 400
-    wrong_cat = client.post("/api/items", data={"name": "x", "category": "hat"},
-                            files={"image": ("x.png", garment_png((0, 0, 0)), "image/png")})
+    wrong_cat = client.post(
+        "/api/items",
+        data={"name": "x", "category": "hat"},
+        files={"image": ("x.png", garment_png((0, 0, 0)), "image/png")},
+    )
     assert wrong_cat.status_code == 422
 
 
@@ -29,8 +35,11 @@ def test_upload_rejects_decompression_bomb(client):
 
     buf = io.BytesIO()
     Image.new("1", (8000, 6000)).save(buf, "PNG")  # 48 MP but only a few KB on disk
-    res = client.post("/api/items", data={"name": "x", "category": "top"},
-                      files={"image": ("bomb.png", buf.getvalue(), "image/png")})
+    res = client.post(
+        "/api/items",
+        data={"name": "x", "category": "top"},
+        files={"image": ("bomb.png", buf.getvalue(), "image/png")},
+    )
     assert res.status_code == 413
 
 
@@ -45,15 +54,22 @@ def test_list_filter_and_delete(client, add_item):
 
 def test_outfits_crud(client, add_item):
     top = add_item("Shirt", "top", (240, 240, 240))
-    res = client.post("/api/outfits", json={"name": "Office", "layout": [
-        {"item_id": top["id"], "x": 0.5, "y": 0.3, "scale": 1.2, "z": 1}]})
+    res = client.post(
+        "/api/outfits",
+        json={
+            "name": "Office",
+            "layout": [{"item_id": top["id"], "x": 0.5, "y": 0.3, "scale": 1.2, "z": 1}],
+        },
+    )
     assert res.status_code == 201
     assert client.get("/api/outfits").json()[0]["layout"][0]["scale"] == 1.2
-    missing = client.post("/api/outfits", json={"name": "x", "layout": [
-        {"item_id": 999, "x": 0, "y": 0}]})
+    missing = client.post(
+        "/api/outfits", json={"name": "x", "layout": [{"item_id": 999, "x": 0, "y": 0}]}
+    )
     assert missing.status_code == 404
-    out_of_canvas = client.post("/api/outfits", json={"name": "x", "layout": [
-        {"item_id": top["id"], "x": 2, "y": 0}]})
+    out_of_canvas = client.post(
+        "/api/outfits", json={"name": "x", "layout": [{"item_id": top["id"], "x": 2, "y": 0}]}
+    )
     assert out_of_canvas.status_code == 422
 
 

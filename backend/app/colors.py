@@ -12,9 +12,9 @@ from PIL import Image
 class Color:
     hex: str
     name: str
-    hue: float          # degrees 0-360
-    saturation: float   # 0-1
-    lightness: float    # 0-1
+    hue: float  # degrees 0-360
+    saturation: float  # 0-1
+    lightness: float  # 0-1
 
     @property
     def is_neutral(self) -> bool:
@@ -39,8 +39,17 @@ def name_color(h: float, s: float, l: float) -> str:  # noqa: E741 (h, s, l is t
         return "brown"
     if 200 <= h < 250 and l < 0.3:
         return "navy"
-    for limit, name in ((15, "red"), (40, "orange"), (65, "yellow"), (160, "green"),
-                        (200, "teal"), (250, "blue"), (290, "purple"), (335, "pink"), (360, "red")):
+    for limit, name in (
+        (15, "red"),
+        (40, "orange"),
+        (65, "yellow"),
+        (160, "green"),
+        (200, "teal"),
+        (250, "blue"),
+        (290, "purple"),
+        (335, "pink"),
+        (360, "red"),
+    ):
         if h < limit:
             return name
     return "red"
@@ -49,8 +58,9 @@ def name_color(h: float, s: float, l: float) -> str:  # noqa: E741 (h, s, l is t
 def make_color(r: int, g: int, b: int) -> Color:
     h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)  # noqa: E741
     hue = h * 360
-    return Color(f"#{r:02x}{g:02x}{b:02x}", name_color(hue, s, l), round(hue, 1),
-                 round(s, 3), round(l, 3))
+    return Color(
+        f"#{r:02x}{g:02x}{b:02x}", name_color(hue, s, l), round(hue, 1), round(s, 3), round(l, 3)
+    )
 
 
 def dominant_color(img: Image.Image, palette: int = 5) -> Color:
@@ -58,16 +68,22 @@ def dominant_color(img: Image.Image, palette: int = 5) -> Color:
     rgba = img.convert("RGBA")
     rgba.thumbnail((128, 128))
     raw = rgba.tobytes()  # RGBARGBA... (works on every Pillow version)
-    pixels = [tuple(raw[i:i + 3]) for i in range(0, len(raw), 4)
-              if raw[i + 3] > 128 and not (raw[i] > 235 and raw[i + 1] > 235 and raw[i + 2] > 235)]
+    pixels = [
+        tuple(raw[i : i + 3])
+        for i in range(0, len(raw), 4)
+        if raw[i + 3] > 128 and not (raw[i] > 235 and raw[i + 1] > 235 and raw[i + 2] > 235)
+    ]
     if not pixels:  # a white garment on a white background
         return make_color(245, 245, 245)
     sample = Image.new("RGB", (len(pixels), 1))
     sample.putdata(pixels)
     quant = sample.quantize(colors=palette, method=Image.Quantize.MEDIANCUT)
     pal = quant.getpalette()
-    count, index = max(quant.getcolors())
-    r, g, b = pal[index * 3: index * 3 + 3]
+    colors = quant.getcolors()
+    assert pal is not None and colors is not None  # always set for a "P" image
+    _count, index = max(colors, key=lambda c: c[0])
+    assert isinstance(index, int)
+    r, g, b = pal[index * 3 : index * 3 + 3]
     return make_color(r, g, b)
 
 

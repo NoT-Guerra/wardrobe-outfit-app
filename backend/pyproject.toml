@@ -9,3 +9,7 @@ ignore = ["B008"]  # FastAPI Depends()/File() defaults are idiomatic
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true

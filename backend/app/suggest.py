@@ -17,8 +17,17 @@ SEASONS = ("spring", "summer", "autumn", "winter")
 
 
 def season_for_month(month: int) -> str:
-    return {12: "winter", 1: "winter", 2: "winter", 3: "spring", 4: "spring", 5: "spring",
-            6: "summer", 7: "summer", 8: "summer"}.get(month, "autumn")
+    return {
+        12: "winter",
+        1: "winter",
+        2: "winter",
+        3: "spring",
+        4: "spring",
+        5: "spring",
+        6: "summer",
+        7: "summer",
+        8: "summer",
+    }.get(month, "autumn")
 
 
 def warmth_range(temp_c: float | None) -> tuple[int, int]:
@@ -39,8 +48,9 @@ def needs_outerwear(temp_c: float | None) -> bool:
 
 
 def _color(item: dict) -> Color:
-    return Color(item["color_hex"], item["color_name"], item["hue"], item["saturation"],
-                 item["lightness"])
+    return Color(
+        item["color_hex"], item["color_name"], item["hue"], item["saturation"], item["lightness"]
+    )
 
 
 @dataclass
@@ -60,8 +70,9 @@ def score_outfit(items: list[dict]) -> tuple[float, list[str]]:
         s, why = harmony(_color(a), _color(b))
         scores.append(s)
         if why != "neutral":
-            reasons.append(f"{a['color_name']} {a['category']} + {b['color_name']} "
-                           f"{b['category']}: {why}")
+            reasons.append(
+                f"{a['color_name']} {a['category']} + {b['color_name']} {b['category']}: {why}"
+            )
     score = sum(scores) / len(scores)
     colorful = [i for i in items if not _color(i).is_neutral]
     if len(colorful) <= 1:
@@ -73,8 +84,13 @@ def score_outfit(items: list[dict]) -> tuple[float, list[str]]:
     return round(min(score, 1.0), 3), reasons
 
 
-def suggest(items: list[dict], temp_c: float | None = None, season: str | None = None,
-            formality: str | None = None, limit: int = 5) -> list[Suggestion]:
+def suggest(
+    items: list[dict],
+    temp_c: float | None = None,
+    season: str | None = None,
+    formality: str | None = None,
+    limit: int = 5,
+) -> list[Suggestion]:
     lo, hi = warmth_range(temp_c)
 
     def ok(item: dict, check_warmth: bool = True) -> bool:
@@ -84,12 +100,13 @@ def suggest(items: list[dict], temp_c: float | None = None, season: str | None =
             return False
         return not check_warmth or lo <= item["warmth"] <= hi
 
-    by_cat = {c: [i for i in items if i["category"] == c and ok(i, c != "outerwear")]
-              for c in CATEGORIES}
-    shoes = by_cat["shoes"] or [None]
+    by_cat = {
+        c: [i for i in items if i["category"] == c and ok(i, c != "outerwear")] for c in CATEGORIES
+    }
+    shoes: list[dict | None] = [*by_cat["shoes"]] or [None]
     bases = [[t, b] for t in by_cat["top"] for b in by_cat["bottom"]]
     bases += [[d] for d in by_cat["dress"]]
-    outers = by_cat["outerwear"] if needs_outerwear(temp_c) else []
+    outers: list[dict | None] = [*by_cat["outerwear"]] if needs_outerwear(temp_c) else []
     if needs_outerwear(temp_c) and not outers:
         outers = [None]
 
